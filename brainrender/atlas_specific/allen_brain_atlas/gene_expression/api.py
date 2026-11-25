@@ -23,7 +23,7 @@ class GeneExpressionAPI:
     """Client for querying and downloading Allen Brain Atlas gene expression data."""
 
     voxel_size = 200  # um
-    grid_size = [58, 41, 67]  # number of voxels along each direction
+    grid_size = (58, 41, 67)  # number of voxels along each direction
 
     all_genes_url = (
         "http://api.brain-map.org/api/v2/data/query.json?criteria="
@@ -144,7 +144,7 @@ class GeneExpressionAPI:
                 sleep(delay)
                 delay *= 2
 
-        if not len(data):
+        if not data:  # no experiments found, or the API never responded
             print(f"No experiment found for gene {gene}")
             return None
         else:

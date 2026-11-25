@@ -10,6 +10,7 @@ from vtkmodules.vtkRenderingCore import vtkCamera
 from brainrender.cameras import cameras
 
 if TYPE_CHECKING:
+    from brainrender.render import Render
     from brainrender.scene import Scene
 
 
@@ -90,7 +91,7 @@ def set_camera_params(camera: vtkCamera, params: dict) -> None:
 
 
 def set_camera(
-    scene: Scene,
+    scene: Render,
     camera: str | dict | vtkCamera | None,
 ) -> dict | vtkCamera | None:
     """

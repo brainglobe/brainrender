@@ -130,20 +130,26 @@ class Actor:
     )
     _is_added: bool = False  # has the actor been added to the scene already
 
+    # set on demand by Scene.add_label / Scene.add_silhouette / Render
+    _label_str: str
+    _label_kwargs: dict[str, Any]
+    _silhouette_kwargs: dict[str, Any]
+    _mesh: Mesh  # copy of ``mesh`` with the axes-orientation transform
+
     labels: list[Actor] = []
     silhouette: Actor | None = None
 
     def __init__(
         self,
         mesh: Mesh,
-        name: str | None = None,
+        name: str | int | None = None,
         br_class: str | None = None,
         is_text: bool = False,
         color: str | None = None,
         alpha: float | None = None,
     ) -> None:
         self.mesh = mesh
-        self.name = name or Actor
+        self.name: str | int = name or "Actor"
         self.br_class = br_class or "None"
         self.is_text = is_text
 
@@ -206,7 +212,7 @@ class Actor:
         return self.mesh.center_of_mass()
 
     @classmethod
-    def make_actor(cls, mesh: Mesh, name: str, br_class: str) -> Self:
+    def make_actor(cls, mesh: Mesh, name: str | int, br_class: str) -> Self:
         """
         Construct an Actor from an existing mesh.
 

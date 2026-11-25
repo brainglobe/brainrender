@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, NotRequired, Protocol, TypedDict
 
 if TYPE_CHECKING:
     from brainrender.scene import Scene
@@ -48,32 +49,21 @@ class FrameGenerator(Protocol):
         ...
 
 
-class KeyframeCallback(Protocol):
-    """Callable used to trigger actions during a keyframe."""
+# Callable used to trigger actions during a keyframe. It is called as
+# ``callback(scene, frame_number, tot_frames, **kwargs)``, where ``kwargs``
+# are the extra keyword arguments given to ``Animation.add_keyframe``, and
+# may return a dict of camera parameters to use for that frame.
+KeyframeCallback = Callable[..., dict | None]
 
-    def __call__(
-        self,
-        scene: Scene,
-        frame_number: int,
-        tot_frames: int,
-        **kwargs: Any,
-    ) -> dict | None:
-        """
-        Parameters
-        ----------
-        scene
-            Scene being animated.
-        frame_number
-            Current frame number.
-        tot_frames
-            Total number of frames.
 
-        Returns
-        -------
-        dict or None
-            Optionally, camera parameters to use for this frame.
-        """
-        ...
+class Keyframe(TypedDict):
+    """Parameters of the scene at a keyframe of an Animation."""
+
+    zoom: float | None
+    camera: dict | None
+    callback: KeyframeCallback | None
+    interpol: NotRequired[str]
+    kwargs: NotRequired[dict[str, Any]]
 
 
 class VideoMaker:
@@ -83,7 +73,7 @@ class VideoMaker:
         save_fld: str | Path,
         name: str,
         fmt: str = "mp4",
-        size: str = "1620x1050",
+        size: str | None = "1620x1050",
         make_frame_func: FrameGenerator | None = None,
     ) -> None:
         """
@@ -250,16 +240,21 @@ class VideoMaker:
         self.scene.render(interactive=False, **render_kwargs)
 
         if fix_camera:
-            first_frame = self.keyframes.get(0)
-            if not first_frame:
-                logger.error("No keyframes found, can't fix camera")
-
-            # Sets the focal point of the first frame to the centre of mass of the
-            # full root mesh, since this focal point is set subsequent frames will
-            # have the same focal point unless a new camera is defined
-            self.keyframes[0]["camera"]["focal_point"] = (
-                self.scene.root._mesh.center_of_mass()
-            )
+            if not isinstance(self, Animation):
+                raise ValueError(
+                    "fix_camera requires keyframes, use an Animation instead"
+                )
+            first_camera = self.keyframes[0]["camera"]
+            if first_camera is None:
+                logger.error("First keyframe has no camera, can't fix camera")
+            else:
+                # Sets the focal point of the first frame to the centre of mass
+                # of the full root mesh, since this focal point is set
+                # subsequent frames will have the same focal point unless a
+                # new camera is defined
+                first_camera["focal_point"] = (
+                    self.scene.root._mesh.center_of_mass()
+                )
 
         print(f"[{amber}]Saving video in [{orange}]{self.save_fld}")
 
@@ -332,7 +327,7 @@ class Animation(VideoMaker):
         save_fld: str | Path,
         name: str,
         fmt: str = "mp4",
-        size: str = "1620x1050",
+        size: str | None = "1620x1050",
     ) -> None:
         """
         Parameters
@@ -351,20 +346,22 @@ class Animation(VideoMaker):
         VideoMaker.__init__(self, scene, save_fld, name, fmt=fmt, size=size)
         logger.debug("Creating animation")
 
-        self.keyframes = {}
-        self.keyframes[0] = dict(  # make sure first frame is a keyframe
-            zoom=None, camera=None, callback=None
-        )
-        self.keyframes_numbers = 0
+        # keyframe times are in seconds until converted to frame numbers
+        self.keyframes: dict[float, Keyframe] = {
+            0: Keyframe(  # make sure first frame is a keyframe
+                zoom=None, camera=None, callback=None
+            )
+        }
+        self.keyframes_numbers: list[int] = []
         self.nframes = 0
         self.last_keyframe = 0
-        self.segment_fact = 0
+        self.segment_fact = 0.0
 
     def add_keyframe(
         self,
         time: float,
         duration: float = 0,
-        camera: dict | None = None,
+        camera: str | dict | None = None,
         zoom: float | None = None,
         interpol: str = "sigma",
         callback: KeyframeCallback | None = None,
@@ -381,7 +378,7 @@ class Animation(VideoMaker):
             If >0 the keyframe is repeated every 5ms from ``time`` to
             ``time + duration``.
         camera
-            Dictionary of camera parameters.
+            Camera name or dictionary of camera parameters.
         zoom
             Camera zoom level.
         interpol
@@ -405,7 +402,7 @@ class Animation(VideoMaker):
             zoom = previous_zoom
 
         if not duration:
-            self.keyframes[time] = dict(
+            self.keyframes[time] = Keyframe(
                 zoom=zoom,
                 camera=camera,
                 callback=callback,
@@ -413,9 +410,9 @@ class Animation(VideoMaker):
                 kwargs=kwargs,
             )
         else:
-            for time in np.arange(time, time + duration, 0.001):
-                self.keyframes[time] = dict(
-                    zoom=zoom if time == 0 else None,
+            for t in np.arange(time, time + duration, 0.001):
+                self.keyframes[float(t)] = Keyframe(
+                    zoom=zoom if t == 0 else None,
                     camera=camera,
                     callback=callback,
                     interpol=interpol,
@@ -434,7 +431,7 @@ class Animation(VideoMaker):
         self.keyframes = {
             int(np.floor(s * fps)): v for s, v in self.keyframes.items()
         }
-        self.keyframes_numbers = sorted(list(self.keyframes.keys()))
+        self.keyframes_numbers = sorted(int(n) for n in self.keyframes)
 
     def generate_frames(
         self,
@@ -473,12 +470,12 @@ class Animation(VideoMaker):
         for framen in track(
             range(self.nframes), description="Generating frames..."
         ):
-            self._make_frame(framen, resetcam)
+            self._make_keyframe_frame(framen, resetcam)
 
             if framen > 1:
                 video.add_frame()
 
-    def get_frame_params(self, frame_number: int) -> dict:
+    def get_frame_params(self, frame_number: int) -> Keyframe:
         """
         Get interpolated parameters for a given frame number.
 
@@ -493,7 +490,7 @@ class Animation(VideoMaker):
 
         Returns
         -------
-        dict
+        Keyframe
             Camera and zoom parameters for this frame.
         """
         if frame_number in self.keyframes_numbers:
@@ -514,7 +511,7 @@ class Animation(VideoMaker):
             if kf2["interpol"] == "sigma":
                 self.segment_fact = sigma(self.segment_fact)
 
-            params = dict(
+            params = Keyframe(
                 camera=self._interpolate_cameras(kf1["camera"], kf2["camera"]),
                 zoom=self._interpolate_values(kf1["zoom"], kf2["zoom"]),
                 callback=None,
@@ -525,7 +522,7 @@ class Animation(VideoMaker):
             params["camera"] = get_camera_params(self.scene)
         return params
 
-    def _make_frame(self, frame_number: int, resetcam: bool) -> None:
+    def _make_keyframe_frame(self, frame_number: int, resetcam: bool) -> None:
         """
         Create a frame with the correct params
         and call the keyframe callback function if defined.
@@ -556,7 +553,7 @@ class Animation(VideoMaker):
 
         # render
         self.scene.render(
-            camera=camera.copy(),
+            camera=None if camera is None else camera.copy(),
             zoom=frame_params["zoom"],
             interactive=False,
             resetcam=resetcam,

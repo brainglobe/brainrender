@@ -18,7 +18,7 @@ th = scene.add_brain_region("TH")
 mos, ca1 = scene.add_brain_region("MOs", "CA1", alpha=0.2, color="green")
 
 # Slice actors with frontal plane
-scene.slice("frontal", actors=[th])
+scene.slice("frontal", actors=th)
 
 # Slice with a custom plane
 plane = scene.atlas.get_plane(pos=mos.center_of_mass(), norm=(1, 1, 0))

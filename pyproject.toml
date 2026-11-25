@@ -99,13 +99,17 @@ ignore = [
 line-length = 79
 exclude = ["__init__.py", "build", ".eggs", "examples"]
 fix = true
-ignore = ["E501", "E402"]
 
 [tool.ruff.lint]
 select = ["I", "E", "F"]
+ignore = ["E501", "E402"]
 
 [tool.codespell]
 skip = '.git'
 check-hidden = true
 # author name
 ignore-words-list = "portugues"
+
+[[tool.mypy.overrides]]
+module = ["examples.*"]
+disable_error_code = ["attr-defined", "misc"]
