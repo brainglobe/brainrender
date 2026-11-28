@@ -233,17 +233,18 @@ class VideoMaker:
         str
             Path of the saved video file.
         """
+        if fix_camera and not isinstance(self, Animation):
+            raise ValueError(
+                "fix_camera requires keyframes, use an Animation instead"
+            )
+
         logger.debug(f"Saving a video {duration}s long ({fps} fps)")
         _off = br.settings.OFFSCREEN
         br.settings.OFFSCREEN = True  # render offscreen
 
         self.scene.render(interactive=False, **render_kwargs)
 
-        if fix_camera:
-            if not isinstance(self, Animation):
-                raise ValueError(
-                    "fix_camera requires keyframes, use an Animation instead"
-                )
+        if fix_camera and isinstance(self, Animation):
             first_camera = self.keyframes[0]["camera"]
             if first_camera is None:
                 logger.error("First keyframe has no camera, can't fix camera")
