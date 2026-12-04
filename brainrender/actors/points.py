@@ -50,7 +50,6 @@ class Point(Actor):
 class PointsBase:
     """Base class with shared file-loading functionality for point actors."""
 
-    # set by subclasses before calling ``_from_numpy`` / ``_from_file``
     colors: str | list[str]
     alpha: float
     radius: float
