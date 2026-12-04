@@ -37,8 +37,11 @@ def map_color(
     Raises
     ------
     ValueError
-        If ``vmax`` is smaller than ``vmin``.
+        If ``vmin`` or ``vmax`` is not given, or ``vmax`` is smaller than
+        ``vmin``.
     """
+    if vmin is None or vmax is None:
+        raise ValueError("Both vmin and vmax must be provided")
     if vmax < vmin:
         raise ValueError("vmax should be larger than vmin")
 
@@ -53,7 +56,7 @@ def map_color(
     return mp(value)[0:3]
 
 
-def make_palette(N: int, *colors: str) -> list[npt.NDArray]:
+def make_palette(N: int, *colors: str) -> tuple[str, ...] | list[npt.NDArray]:
     """
     Generate N colours interpolated across the given input colours.
 
@@ -69,8 +72,9 @@ def make_palette(N: int, *colors: str) -> list[npt.NDArray]:
 
     Returns
     -------
-    list of numpy.ndarray
-        List of ``(r, g, b)`` colour arrays.
+    tuple of str or list of numpy.ndarray
+        The input colours unchanged if exactly N were passed, otherwise
+        a list of ``(r, g, b)`` colour arrays.
 
     Raises
     ------

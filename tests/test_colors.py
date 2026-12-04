@@ -16,6 +16,12 @@ def test_cmap(value, name, vmin, vmax):
         assert len(col) == 3
 
 
+@pytest.mark.parametrize("vmin, vmax", [(None, 2), (0, None), (None, None)])
+def test_cmap_missing_bounds(vmin, vmax):
+    with pytest.raises(ValueError, match="vmin and vmax"):
+        map_color(1, vmin=vmin, vmax=vmax)
+
+
 @pytest.mark.parametrize(
     "N, colors",
     [
