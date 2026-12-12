@@ -72,7 +72,7 @@ class Volume(Actor):
         if as_surface:
             # Get threshold
             if min_quantile is None and min_value is None:
-                th = 0
+                th = 0.0
             elif min_value is not None:
                 th = min_value
             else:
