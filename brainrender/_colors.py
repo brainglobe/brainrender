@@ -12,8 +12,9 @@ from vedo.colors import get_color as getColor
 def map_color(
     value: float,
     name: str = "jet",
-    vmin: float | None = None,
-    vmax: float | None = None,
+    *,
+    vmin: float,
+    vmax: float,
 ) -> tuple[float, float, float]:
     """
     Map a scalar value in ``[vmin, vmax]`` to an RGB colour.
@@ -37,11 +38,8 @@ def map_color(
     Raises
     ------
     ValueError
-        If ``vmin`` or ``vmax`` is not given, or ``vmax`` is smaller than
-        ``vmin``.
+        If ``vmax`` is smaller than ``vmin``.
     """
-    if vmin is None or vmax is None:
-        raise ValueError("Both vmin and vmax must be provided")
     if vmax < vmin:
         raise ValueError("vmax should be larger than vmin")
 
