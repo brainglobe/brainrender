@@ -127,7 +127,7 @@ class Atlas(BrainGlobeAtlas):
             color = color or self._get_region_color(region)
 
             # Make actor
-            actor = Actor(mesh, name=region, br_class="brain region")
+            actor = Actor(mesh, name=str(region), br_class="brain region")
             actor.c(color).alpha(alpha)
             actors.append(actor)
 

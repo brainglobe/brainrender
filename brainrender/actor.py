@@ -142,14 +142,14 @@ class Actor:
     def __init__(
         self,
         mesh: Mesh,
-        name: str | int | None = None,
+        name: str | None = None,
         br_class: str | None = None,
         is_text: bool = False,
         color: str | None = None,
         alpha: float | None = None,
     ) -> None:
         self.mesh = mesh
-        self.name: str | int = name or "Actor"
+        self.name: str = name or "Actor"
         self.br_class = br_class or "None"
         self.is_text = is_text
 
@@ -212,7 +212,7 @@ class Actor:
         return self.mesh.center_of_mass()
 
     @classmethod
-    def make_actor(cls, mesh: Mesh, name: str | int, br_class: str) -> Self:
+    def make_actor(cls, mesh: Mesh, name: str, br_class: str) -> Self:
         """
         Construct an Actor from an existing mesh.
 
