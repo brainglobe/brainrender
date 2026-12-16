@@ -130,6 +130,12 @@ class Actor:
     )
     _is_added: bool = False  # has the actor been added to the scene already
 
+    # set on demand by Scene.add_label / Scene.add_silhouette / Render
+    _label_str: str
+    _label_kwargs: dict[str, Any]
+    _silhouette_kwargs: dict[str, Any]
+    _mesh: Mesh  # copy of ``mesh`` with the axes-orientation transform
+
     labels: list[Actor] = []
     silhouette: Actor | None = None
 
@@ -143,7 +149,7 @@ class Actor:
         alpha: float | None = None,
     ) -> None:
         self.mesh = mesh
-        self.name = name or Actor
+        self.name: str = name or "Actor"
         self.br_class = br_class or "None"
         self.is_text = is_text
 

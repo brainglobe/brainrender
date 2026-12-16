@@ -1,6 +1,7 @@
 """Scene class for adding, removing, and slicing actors and brain regions in brainrender."""
 
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -63,8 +64,8 @@ class Scene(JupyterMixIn, Render):
         )
         JupyterMixIn.__init__(self)
 
-        self.actors = []  # stores all actors in the scene
-        self.labels = []  # stores all `labels` actors in scene
+        self.actors: list[Actor] = []  # stores all actors in the scene
+        self.labels: list[Actor] = []  # stores all `labels` actors in scene
 
         self.atlas = Atlas(atlas_name=atlas_name, check_latest=check_latest)
 
@@ -81,12 +82,18 @@ class Scene(JupyterMixIn, Render):
         root_name = self.atlas.structures[self.atlas.hierarchy.root]["acronym"]
 
         # Get root mesh
-        self.root = self.add_brain_region(
+        root_actor = self.add_brain_region(
             root_name,
             alpha=settings.ROOT_ALPHA,
             color=settings.ROOT_COLOR,
             silhouette=bool(root and settings.SHADER_STYLE == "cartoon"),
         )
+        if not isinstance(root_actor, Actor):
+            raise RuntimeError(
+                f"Could not load the root mesh ({root_name}) "
+                f"of atlas {self.atlas.atlas_name}"
+            )
+        self.root = root_actor
         self.atlas.root = self.root  # give atlas access to root
         self._root_mesh = self.root.mesh.clone()
         if not root:
@@ -137,7 +144,7 @@ class Scene(JupyterMixIn, Render):
         classes: str | list[str | None] | None = None,
         transform: bool = True,
         **kwargs: Any,
-    ) -> Actor | list[Actor]:
+    ) -> Actor | list[Actor] | None:
         """
         General method to add Actors to the scene.
 
@@ -161,15 +168,19 @@ class Scene(JupyterMixIn, Render):
 
         Returns
         -------
-        Actor or list of Actor
-            The actor(s) added to the scene.
+        Actor or list of Actor or None
+            The actor(s) added to the scene. None if no actors added.
         """
-        names = names or [None for a in items]
-        classes = classes or [None for a in items]
+        names_list: list[str | None] = (
+            listify(names) if names else [None for a in items]
+        )
+        classes_list: list[str | None] = (
+            listify(classes) if classes else [None for a in items]
+        )
 
         # turn items into Actors
-        actors = []
-        for item, name, _class in zip(items, listify(names), listify(classes)):
+        actors: list[Actor] = []
+        for item, name, _class in zip(items, names_list, classes_list):
             if item is None:
                 continue
 
@@ -287,7 +298,7 @@ class Scene(JupyterMixIn, Render):
         self,
         *regions: str | int,
         alpha: float = 1,
-        color: str | None = None,
+        color: str | Sequence[float] | None = None,
         silhouette: bool | None = None,
         hemisphere: str = "both",
         force: bool = False,
@@ -328,7 +339,7 @@ class Scene(JupyterMixIn, Render):
             already_in = [
                 r.name for r in self.get_actors(br_class="brain region")
             ]
-            regions = [r for r in regions if r not in already_in]
+            regions = tuple(r for r in regions if r not in already_in)
 
         if not regions:  # they were all already rendered
             logger.debug(
@@ -341,14 +352,14 @@ class Scene(JupyterMixIn, Render):
         )
 
         # get regions actors from atlas
-        regions = self.atlas.get_region(*regions, alpha=alpha, color=color)
-        regions = listify(regions) or []
+        found = self.atlas.get_region(*regions, alpha=alpha, color=color)
+        region_actors = [] if found is None else listify(found)
 
         # add actors
-        actors = self.add(*regions)
+        actors = self.add(*region_actors)
 
         # slice to keep only one hemisphere
-        if hemisphere in ("left", "right"):
+        if hemisphere in ("left", "right") and actors is not None:
             if self.atlas.metadata["symmetric"]:
                 mesh_center = (
                     self.root._mesh.bounds().reshape((3, 2)).mean(axis=1)
@@ -359,23 +370,16 @@ class Scene(JupyterMixIn, Render):
             normal = (0, 0, 1) if hemisphere == "right" else (0, 0, -1)
             plane = self.atlas.get_plane(pos=mesh_center, norm=normal)
 
-            if not isinstance(actors, list):
-                actors._mesh.cut_with_plane(
+            for actor in listify(actors):
+                actor._mesh.cut_with_plane(
                     origin=plane.center,
                     normal=plane.normal,
                 )
-                actors.cap()
-            else:
-                for actor in actors:
-                    actor._mesh.cut_with_plane(
-                        origin=plane.center,
-                        normal=plane.normal,
-                    )
-                    actor.cap()
+                actor.cap()
 
         # make silhouettes
-        if silhouette and regions and alpha:
-            self.add_silhouette(*regions, lw=2)
+        if silhouette and region_actors and alpha:
+            self.add_silhouette(*region_actors, lw=2)
 
         return actors
 

@@ -12,8 +12,9 @@ from vedo.colors import get_color as getColor
 def map_color(
     value: float,
     name: str = "jet",
-    vmin: float | None = None,
-    vmax: float | None = None,
+    *,
+    vmin: float,
+    vmax: float,
 ) -> tuple[float, float, float]:
     """
     Map a scalar value in ``[vmin, vmax]`` to an RGB colour.
@@ -53,7 +54,7 @@ def map_color(
     return mp(value)[0:3]
 
 
-def make_palette(N: int, *colors: str) -> list[npt.NDArray]:
+def make_palette(N: int, *colors: str) -> tuple[str, ...] | list[npt.NDArray]:
     """
     Generate N colours interpolated across the given input colours.
 
@@ -69,8 +70,9 @@ def make_palette(N: int, *colors: str) -> list[npt.NDArray]:
 
     Returns
     -------
-    list of numpy.ndarray
-        List of ``(r, g, b)`` colour arrays.
+    tuple of str or list of numpy.ndarray
+        The input colours unchanged if exactly N were passed, otherwise
+        a list of ``(r, g, b)`` colour arrays.
 
     Raises
     ------

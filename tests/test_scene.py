@@ -1,3 +1,7 @@
+from unittest.mock import patch
+
+import pytest
+
 from brainrender import Scene
 from brainrender.actor import Actor
 
@@ -7,6 +11,13 @@ def test_scene_creation():
     scene.root
     noinset = Scene(inset=False, title="TEST")
     noinset.root
+
+
+def test_scene_root_not_loaded():
+    """Scene raises a clear error if the atlas root mesh can't be loaded"""
+    with patch.object(Scene, "add_brain_region", return_value=None):
+        with pytest.raises(RuntimeError, match="Could not load the root mesh"):
+            Scene()
 
 
 def test_scene_render_simple():
@@ -33,8 +44,8 @@ def test_brain_regions():
 
     nan = scene.add_brain_region("MOs", "CA1")
     assert nan is None
-    noone = scene.add_brain_region("what is this")
-    assert noone is None
+    no_region = scene.add_brain_region("what is this")
+    assert no_region is None
 
     scene.add_brain_region("TH", hemisphere="left")
     scene.add_brain_region("CA1", hemisphere="right")

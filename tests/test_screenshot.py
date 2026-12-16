@@ -12,6 +12,17 @@ from brainrender import Scene, settings
 validate_directory = Path(__file__).parent / "data"
 
 
+@pytest.mark.parametrize("name", ["screenshot", "screenshot.tiff"])
+def test_screenshot_defaults_to_png(tmp_path, name):
+    """Missing or unsupported extensions are replaced with .png"""
+    scene = Scene(screenshots_folder=tmp_path)
+    savepath = scene.screenshot(name=name)
+    scene.close()
+
+    assert savepath == str(tmp_path / "screenshot.png")
+    assert Path(savepath).exists()
+
+
 @pytest.mark.parametrize("extension", ["png", "jpg", "svg", "eps", "pdf"])
 def test_screenshot(tmp_path, extension, similarity_threshold=0.75):
     filename = "screenshot." + extension

@@ -1,4 +1,6 @@
-from functools import partial, update_wrapper
+from collections.abc import Callable
+from functools import wraps
+from typing import ParamSpec, TypeVar
 
 import vedo
 from myterial import orange_dark, salmon
@@ -6,6 +8,9 @@ from rich import print
 from rich.syntax import Syntax
 
 from brainrender import settings
+
+P = ParamSpec("P")
+R = TypeVar("R")
 
 
 class JupyterMixIn:  # pragma: no cover
@@ -24,26 +29,22 @@ class JupyterMixIn:  # pragma: no cover
                 settings.SHADER_STYLE = "plastic"
 
 
-class not_on_jupyter:  # pragma: no cover
-    def __init__(self, func):  # pragma: no cover
-        """
-        A decorator to block some methods from
-        running in jupyter notebooks
-        """
-        update_wrapper(self, func)
-        self.func = func
+def not_on_jupyter(
+    func: Callable[P, R],
+) -> Callable[P, R | None]:  # pragma: no cover
+    """
+    A decorator to block some methods from
+    running in jupyter notebooks
+    """
 
-    def __get__(self, obj, objtype):  # pragma: no cover
-        """Support instance methods."""
-        return partial(self.__call__, obj)
-
-    def __call__(self, obj, *args, **kwargs):  # pragma: no cover
+    @wraps(func)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
         backend = JupyterMixIn().backend
         if not backend:
-            return self.func(obj, *args, **kwargs)
+            return func(*args, **kwargs)
         else:
             print(
-                f"[{orange_dark}]Cannot run function [bold {salmon}]{self.func.__name__}[/bold {salmon}] in a jupyter notebook.",
+                f"[{orange_dark}]Cannot run function [bold {salmon}]{func.__name__}[/bold {salmon}] in a jupyter notebook.",
                 f"[{orange_dark}]To use brainrender in a Jupyter notebook, set the vedo backend to 'k3d' before creating your scene:\n",
                 Syntax("import vedo", lexer="python"),
                 Syntax(
@@ -53,3 +54,5 @@ class not_on_jupyter:  # pragma: no cover
                 f"[{orange_dark}]To use all features, run brainrender in a standard Python script or interactive terminal instead.",
             )
             return None
+
+    return wrapper

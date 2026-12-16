@@ -50,6 +50,11 @@ class Point(Actor):
 class PointsBase:
     """Base class with shared file-loading functionality for point actors."""
 
+    colors: str | list[str]
+    alpha: float
+    radius: float
+    res: int
+
     def __init__(self) -> None:
         return
 
@@ -78,7 +83,6 @@ class PointsBase:
                     "When passing a list of colors, the number of colors should match the number of cells"  # pragma: no cover
                 )  # pragma: no cover
 
-        self.name = self.name or "Points"
         mesh = Spheres(
             data, r=self.radius, c=self.colors, alpha=self.alpha, res=self.res
         )
@@ -118,7 +122,6 @@ class PointsBase:
             raise FileExistsError(f"File {data} does not exist")
 
         if path.suffix == ".npy":
-            self.name = self.name or path.name
             return self._from_numpy(
                 np.load(path),
             )
@@ -170,19 +173,20 @@ class Points(PointsBase, Actor):
         self.radius = radius
         self.colors = colors
         self.alpha = alpha
-        self.name = name
         self.res = res
 
         if isinstance(data, np.ndarray):
             mesh = self._from_numpy(data)
+            name = name or "Points"
         elif isinstance(data, (str, Path)):
             mesh = self._from_file(data)
+            name = name or Path(data).name
         else:  # pragma: no cover
             raise TypeError(  # pragma: no cover
                 f"Input data should be either a numpy array or a file path, not: {_class_name(data)}"  # pragma: no cover
             )  # pragma: no cover
 
-        Actor.__init__(self, mesh, name=self.name, br_class="Points")
+        Actor.__init__(self, mesh, name=name, br_class="Points")
 
 
 class PointsDensity(Actor):

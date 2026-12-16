@@ -22,12 +22,13 @@ vsettings.use_fxaa = False
 
 # --------------------------- brainrender settings --------------------------- #
 
-BACKGROUND_COLOR = "white"
+BACKGROUND_COLOR: str | list[float] = "white"
 DEFAULT_ATLAS = "allen_mouse_25um"  # default atlas
 DEFAULT_CAMERA = "three_quarters"  # Default camera settings (orientation etc. see brainrender.camera.py)
 INTERACTIVE = True  # rendering interactive ?
 LW = 2  # e.g. for silhouettes
-ROOT_COLOR = [0.8, 0.8, 0.8]  # color of the overall brain model's actor
+# color of the overall brain model's actor
+ROOT_COLOR: str | list[float] = [0.8, 0.8, 0.8]
 ROOT_ALPHA = 0.2  # transparency of the overall brain model's actor'
 SCREENSHOT_SCALE = 1
 # If True, screenshots have a transparent background

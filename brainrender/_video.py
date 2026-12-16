@@ -14,7 +14,7 @@ class Video(VtkVideo):
         self,
         *args: Any,
         fmt: str = "mp4",
-        size: str = "1620x1050",
+        size: str | None = "1620x1050",
         **kwargs: Any,
     ) -> None:
         """
@@ -27,7 +27,8 @@ class Video(VtkVideo):
         fmt
             Video format. Default ``"mp4"``.
         size
-            Frame size in pixels. Default ``"1620x1050"``.
+            Frame size in pixels. Default ``"1620x1050"``. If None, the
+            size of the frames is kept.
         **kwargs
             Keyword arguments forwarded to ``vedo.Video``.
         """
