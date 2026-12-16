@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NotRequired, Protocol, TypedDict
 
@@ -49,11 +48,32 @@ class FrameGenerator(Protocol):
         ...
 
 
-# Callable used to trigger actions during a keyframe. It is called as
-# ``callback(scene, frame_number, tot_frames, **kwargs)``, where ``kwargs``
-# are the extra keyword arguments given to ``Animation.add_keyframe``, and
-# may return a dict of camera parameters to use for that frame.
-KeyframeCallback = Callable[..., dict | None]
+class KeyframeCallback(Protocol):
+    """Callable used to trigger actions during a keyframe."""
+
+    def __call__(
+        self,
+        scene: Scene,
+        frame_number: int,
+        tot_frames: int,
+        **kwargs: Any,
+    ) -> dict | None:
+        """
+        Parameters
+        ----------
+        scene
+            Scene being animated.
+        frame_number
+            Current frame number.
+        tot_frames
+            Total number of frames.
+
+        Returns
+        -------
+        dict or None
+            Optionally, camera parameters to use for this frame.
+        """
+        ...
 
 
 class Keyframe(TypedDict):
