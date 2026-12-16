@@ -76,7 +76,7 @@ class Volume(Actor):
             elif min_value is not None:
                 th = min_value
             else:
-                th = np.percentile(griddata.ravel(), min_quantile)
+                th = np.percentile(mesh.tonumpy().ravel(), min_quantile)
 
             mesh = mesh.legosurface(vmin=th)
             mesh.cmap(cmap)
