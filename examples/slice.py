@@ -15,7 +15,7 @@ scene = Scene(title="slice")
 th = scene.add_brain_region("TH")
 
 # You can specify color, transparency...
-mos, ca1 = scene.add_brain_region("MOs", "CA1", alpha=0.2, color="green")
+mos, ca1 = scene.add_brain_region("MOs", "CA1", alpha=0.2, color="green")  # type: ignore[attr-defined, misc]
 
 # Slice actors with frontal plane
 scene.slice("frontal", actors=th)
