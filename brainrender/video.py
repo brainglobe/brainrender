@@ -240,7 +240,9 @@ class VideoMaker:
         fps
             Frame rate.
         fix_camera
+        fix_camera
             If True the focal point is fixed based on the first keyframe.
+            Only supported for ``Animation``.
         resetcam
             If True the camera is reset between frames.
         render_kwargs
