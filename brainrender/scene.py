@@ -288,7 +288,8 @@ class Scene(JupyterMixIn, Render):
         matches = self.actors
         if name is not None:
             name = listify(name)
-            matches = [m for m in matches if m.name in name]
+            names = [str(n) for n in listify(name)]
+            matches = [m for m in matches if m.name in names]
         if br_class is not None:
             br_class = listify(br_class)
             matches = [m for m in matches if m.br_class in br_class]
