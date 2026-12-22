@@ -339,7 +339,7 @@ class Scene(JupyterMixIn, Render):
             already_in = [
                 r.name for r in self.get_actors(br_class="brain region")
             ]
-            regions = tuple(r for r in regions if r not in already_in)
+            regions = tuple(r for r in regions if str(r) not in already_in)
 
         if not regions:  # they were all already rendered
             logger.debug(
