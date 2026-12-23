@@ -13,7 +13,7 @@ print(f"[{orange}]Running example: {Path(__file__).name}")
 
 # create a scene and add brain regions
 scene = Scene()
-th, mos = scene.add_brain_region("TH", "MOs")
+th, mos = scene.add_brain_region("TH", "MOs")  # type: ignore[attr-defined, misc]
 scene.add_label(th, "TH")
 scene.add_label(mos, "My region")
 

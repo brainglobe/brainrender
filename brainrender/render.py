@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import numpy.typing as npt
 from loguru import logger
 from myterial import teal
 from rich import print
@@ -25,7 +26,10 @@ from brainrender.camera import (
 )
 
 if TYPE_CHECKING:
+    from vedo import Mesh
+
     from brainrender.actor import Actor
+    from brainrender.atlas import Atlas
 
 # mtx used to transform meshes to sort axes orientation
 mtx = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, -1, 0], [0, 0, 0, 1]]
@@ -34,7 +38,34 @@ mtx_swap_x_z = [[0, 0, 1, 0], [0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 0, 1]]
 
 class Render:
     is_rendered = False
-    plotter = None
+    plotter: Plotter
+    backend: str | bool  # set by JupyterMixIn
+
+    # Render is the rendering backend of Scene, which sets these
+    # attributes and implements the methods declared below.
+    atlas: Atlas
+    root: Actor
+    labels: list[Actor]
+    inset: bool
+    screenshots_folder: Path
+
+    if TYPE_CHECKING:
+
+        @property
+        def clean_actors(self) -> list[Actor]: ...
+
+        @property
+        def clean_renderables(self) -> list[Mesh]: ...
+
+        def get_actors(
+            self,
+            name: str | int | list[str | int] | None = None,
+            br_class: str | list[str] | None = None,
+        ) -> list[Actor]: ...
+
+        def remove(self, *actors: Actor) -> None: ...
+
+        def _get_inset(self) -> None: ...
 
     axes_names = ("AP", "DV", "LR")
     axes_lookup = {"x": "AP", "y": "DV", "z": "LR"}
@@ -100,8 +131,8 @@ class Render:
         atlas_shape = np.array(self.atlas.metadata["shape"]) * np.array(
             self.atlas.metadata["resolution"]
         )
-        z_range = np.array([-atlas_shape[2], 0])
-        z_ticks = [
+        z_range: npt.NDArray | None = np.array([-atlas_shape[2], 0])
+        z_ticks: list[tuple[float, str]] | None = [
             (-v, str(np.abs(v).astype(np.int32)))
             for v in np.linspace(
                 0,
@@ -253,10 +284,6 @@ class Render:
         )
         # get zoom
         zoom = zoom or self.atlas.zoom
-
-        # get vedo plotter
-        if self.plotter is None:
-            self._get_plotter()
 
         # Get camera
         camera = camera or settings.DEFAULT_CAMERA
@@ -421,17 +448,17 @@ class Render:
             self.render(interactive=False, **kwargs)
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        name = Path(name or f"brainrender_screenshot_{timestamp}")
+        filename = Path(name or f"brainrender_screenshot_{timestamp}")
 
         # If no suffix is provided or it an unsupported format, default to .png
-        if name.suffix not in [".png", ".eps", ".pdf", ".svg", ".jpg"]:
-            name = name.with_suffix(".png")
+        if filename.suffix not in [".png", ".eps", ".pdf", ".svg", ".jpg"]:
+            filename = filename.with_suffix(".png")
 
         scale = scale or settings.SCREENSHOT_SCALE
 
-        print(f"\nSaving new screenshot at {name}\n")
+        print(f"\nSaving new screenshot at {filename}\n")
 
-        savepath = str(self.screenshots_folder / name)
+        savepath = str(self.screenshots_folder / filename)
         logger.debug(f"Saving scene at {savepath}")
         # Respect both brainrender's setting and vedo's own (for users who
         # set vedo directly), then restore vedo's value afterwards.

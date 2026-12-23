@@ -1,5 +1,6 @@
 """Atlas subclass adding region and plane Actor support for scenes."""
 
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -77,7 +78,7 @@ class Atlas(BrainGlobeAtlas):
         self,
         *regions: str | int,
         alpha: float = 1,
-        color: str | list[float] | None = None,
+        color: str | Sequence[float] | None = None,
     ) -> Actor | list[Actor] | None:
         """
         Get brain regions meshes as Actors.
@@ -126,7 +127,7 @@ class Atlas(BrainGlobeAtlas):
             color = color or self._get_region_color(region)
 
             # Make actor
-            actor = Actor(mesh, name=region, br_class="brain region")
+            actor = Actor(mesh, name=str(region), br_class="brain region")
             actor.c(color).alpha(alpha)
             actors.append(actor)
 

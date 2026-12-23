@@ -10,7 +10,7 @@ print(f"[{orange}]Running example: {Path(__file__).name}")
 
 scene = Scene(title="rulers")
 
-th, mos = scene.add_brain_region("TH", "MOs", alpha=0.3)
+th, mos = scene.add_brain_region("TH", "MOs", alpha=0.3)  # type: ignore[attr-defined, misc]
 
 # Get a ruler between the two regions
 p1 = th.center_of_mass()

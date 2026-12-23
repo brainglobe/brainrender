@@ -98,10 +98,10 @@ class Neuron(Actor):
         alpha = alpha
         self.neurite_radius = neurite_radius
         self.soma_radius = soma_radius
-        self.name = None
 
         if isinstance(neuron, (str, Path)):
             mesh = self._from_file(neuron, invert_dims)
+            name = name or Path(neuron).name
         elif isinstance(neuron, (Mesh)):
             mesh = neuron
         elif isinstance(neuron, Actor):
@@ -113,7 +113,7 @@ class Neuron(Actor):
                 f'Argument "neuron" is not in a recognized format: {_class_name(neuron)}'
             )
 
-        Actor.__init__(self, mesh, name=self.name, br_class="Neuron")
+        Actor.__init__(self, mesh, name=name, br_class="Neuron")
         self.mesh.c(color).alpha(alpha)
 
     def _from_morphapi_neuron(self, neuron: MorphoNeuron) -> Mesh:
@@ -173,8 +173,6 @@ class Neuron(Actor):
             raise NotImplementedError(
                 "Neuron can load morphology only from brainrender.swc files"
             )
-
-        self.name = self.name or path.name
 
         return self._from_morphapi_neuron(
             MorphoNeuron(data_file=neuron, invert_dims=invert_dims)

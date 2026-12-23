@@ -9,7 +9,7 @@ from brainrender.video import VideoMaker
 print(f"[{orange}]Running example: {Path(__file__).name}")
 
 # Create a scene
-scene = Scene("my video")
+scene = Scene(title="my video")
 scene.add_brain_region("TH")
 
 # Create an instance of video maker
@@ -30,7 +30,7 @@ def make_frame(scene, frame_number, *args, **kwargs):
 
 
 # Now make a video with our custom function
-scene = Scene("my video2")
+scene = Scene(title="my video2")
 scene.add_brain_region("TH")
 vm = VideoMaker(scene, ".", "vid2", make_frame_func=make_frame)
 vm.make_video(duration=1, fps=15)
